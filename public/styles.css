@@ -198,8 +198,9 @@ select.champ { -webkit-appearance: none; appearance: none; }
 }
 .avertissement .icone { color: var(--accent); width: 18px; height: 18px; margin-top: 1px; }
 
-.ligne.photo { gap: 16px; }
+.ligne.photo { gap: 8px 16px; flex-wrap: wrap; }
 .ligne.photo label.action { width: auto; cursor: pointer; color: var(--accent); }
+.ligne.photo button.action { width: auto; }
 .action.danger { color: var(--danger); }
 .bouton-principal + .groupe { margin-top: 24px; }
 .action.discret { width: auto; color: var(--danger); margin-left: auto; }
@@ -349,6 +350,15 @@ body:has(.barre-bas) .message { bottom: calc(126px + env(safe-area-inset-bottom)
 .panneau-poignee::before { content: ""; width: 40px; height: 5px; border-radius: 3px; background: var(--texte); opacity: 0.25; }
 .panneau-entete { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 2px 16px 10px; }
 .panneau-contenu { overflow-y: auto; overscroll-behavior: contain; padding: 0 16px calc(16px + env(safe-area-inset-bottom)); }
+/* Feuille « Chercher une image » (#12) : même feuille que les ingrédients, avec une grille de vignettes. */
+.recherche-images { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.recherche-images .champ { flex: 1; min-width: 0; }
+.recherche-images .bouton-principal { width: auto; margin: 0; padding-inline: 16px; }
+.etat-images:empty { display: none; }
+.grille-images { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.choix-image { padding: 0; border: 0; border-radius: 8px; overflow: hidden; aspect-ratio: 1; background: var(--champ-fond); cursor: pointer; }
+.choix-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.panneau-images .bouton-secondaire { margin-top: 12px; }
 body:has(.bouton-ingredients:not([hidden])) .message { bottom: calc(118px + env(safe-area-inset-bottom)); }
 /* Place pour que le bouton ne cache pas la fin de la dernière étape. */
 main:has(.bouton-ingredients) { padding-bottom: 72px; }

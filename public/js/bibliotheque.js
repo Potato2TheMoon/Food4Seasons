@@ -7,6 +7,7 @@ import {
   portionsDemandees, lignesPourPortions, boutonIngredientsVisible, fermerApresGlissement, vitesseFinale,
 } from './recettes.js';
 import { lireRecetteCollee } from './import.js';
+import { rechercherImages, telechargerImage, requeteInitiale, MESSAGES } from './images.js';
 
 let recherche = '';
 let filtre = 'toutes'; // Toutes, Batch, Minute ou Dessert
@@ -374,6 +375,9 @@ export async function edition(id, rafraichir) {
     rafraichir();
   }
 
+  // Recherche d'une image d'après le nom de la recette (#12) : la photo choisie remplace l'actuelle.
+  const recherchePhoto = feuilleImages(() => recette.nom, (image) => { recette.image = image; rafraichir(); });
+
   const ligneIngredient = (ligne, index) => {
     const estNouveau = ligne.ingredient.trim() && !connus.has(ligne.ingredient.trim());
     const infos = estNouveau ? (nouveaux[ligne.ingredient.trim()] ??= { lieu: 'marche', mois: [] }) : null;
@@ -435,8 +439,10 @@ export async function edition(id, rafraichir) {
       vignette(recette, 'vignette grande'),
       el('label', { class: 'action' }, recette.image ? 'Changer la photo' : 'Ajouter une photo',
         el('input', { type: 'file', accept: 'image/*', hidden: true, onchange: choisirImage })),
+      el('button', { class: 'action', type: 'button', onclick: recherchePhoto.ouvrir }, 'Chercher une image'),
       recette.image ? el('button', { class: 'action discret', type: 'button', onclick: () => { recette.image = null; rafraichir(); } }, 'Retirer') : null,
     )),
+    recherchePhoto.panneau,
 
     el('div', { class: 'entete-groupe' }, 'Recette'),
     groupe(
@@ -497,7 +503,93 @@ export async function edition(id, rafraichir) {
   ];
 }
 
+// Feuille « Chercher une image » (#12) : requête préremplie avec le nom de la recette, modifiable, 8 vignettes
+// de Wikimedia Commons et « Plus de résultats ». L'image choisie est téléchargée puis réduite comme une
+// photo ajoutée à la main ; en cas d'échec, un message s'affiche et la recette ne change pas.
+function feuilleImages(nomRecette, choisir) {
+  const champRequete = el('input', {
+    class: 'champ', type: 'search', placeholder: 'Nom de la recette', 'aria-label': 'Image à chercher', enterkeyhint: 'search',
+  });
+  const etat = el('p', { class: 'pied-groupe etat-images', role: 'status' });
+  const grille = el('div', { class: 'grille-images' });
+  const plus = el('button', { class: 'bouton-secondaire', type: 'button', hidden: true, onclick: () => lancer(true) }, 'Plus de résultats');
+  const contenu = el('div', { class: 'panneau-contenu' },
+    el('form', { class: 'recherche-images', onsubmit: (e) => { e.preventDefault(); champRequete.blur(); lancer(false); } },
+      champRequete,
+      el('button', { class: 'bouton-principal', type: 'submit' }, 'Chercher')),
+    etat, grille, plus);
+  const panneau = el('dialog', { class: 'panneau-ingredients panneau-images', 'aria-label': 'Chercher une image' },
+    el('div', { class: 'panneau-poignee', 'aria-hidden': 'true' }),
+    el('div', { class: 'panneau-entete' },
+      el('strong', {}, 'Chercher une image'),
+      el('button', { class: 'barre-action principale', type: 'button', onclick: () => panneau.close() }, 'Fermer')),
+    contenu);
+  panneau.addEventListener('click', (e) => { if (e.target === panneau) panneau.close(); });
+  glisserPourFermer(panneau, contenu);
+
+  let requete = '';
+  let suite = null;
+  let occupe = false;
+
+  async function lancer(encore) {
+    if (occupe) return;
+    if (!encore) {
+      requete = champRequete.value;
+      suite = null;
+      grille.replaceChildren();
+    }
+    occupe = true;
+    plus.hidden = true;
+    etat.textContent = 'Recherche…';
+    try {
+      const resultat = await rechercherImages(requete, encore ? suite : 0);
+      suite = resultat.suite;
+      grille.append(...resultat.images.map(vignetteImage));
+      etat.textContent = grille.childElementCount ? '' : MESSAGES.aucun(requeteInitiale(requete));
+      plus.hidden = suite == null;
+    } catch (erreur) {
+      etat.textContent = erreur.message;
+      plus.hidden = !encore || suite == null;
+    } finally {
+      occupe = false;
+    }
+  }
+
+  const vignetteImage = (image) => el('button', {
+    class: 'choix-image', type: 'button', 'aria-label': `Choisir « ${image.titre} »`, onclick: () => prendre(image),
+  }, el('img', { src: image.vignette, alt: '', loading: 'lazy' }));
+
+  async function prendre(image) {
+    if (occupe) return;
+    occupe = true;
+    etat.textContent = 'Téléchargement de l’image…';
+    try {
+      const photo = await reduireImage(await telechargerImage(image.photo));
+      panneau.close();
+      choisir(photo);
+    } catch {
+      // Téléchargement ou lecture de l'image impossible : la photo actuelle reste en place.
+      etat.textContent = MESSAGES.telechargement;
+    } finally {
+      occupe = false;
+    }
+  }
+
+  function ouvrir() {
+    // Sans résultats affichés, la requête repart du nom actuel de la recette (il a pu changer).
+    if (!grille.childElementCount) {
+      const nom = requeteInitiale(nomRecette());
+      champRequete.value = nom;
+      etat.textContent = nom ? 'Modifie la recherche si besoin, puis touche « Chercher ».' : MESSAGES.vide;
+    }
+    panneau.showModal();
+  }
+
+  return { panneau, ouvrir };
+}
+
 // Réduit la photo (1200 px de large au plus, JPEG) pour ne pas alourdir la sauvegarde.
+// Accepte un fichier choisi à la main ou une image téléchargée (Blob).
 async function reduireImage(fichier) {
   const image = await createImageBitmap(fichier);
   const echelle = Math.min(1, 1200 / Math.max(image.width, image.height));
