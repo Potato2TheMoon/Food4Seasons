@@ -57,57 +57,22 @@ async function rafraichir() {
   window.scrollTo(0, position);
 }
 
-// --- Synchro entre appareils (06, 2026-10-11), dans l'onglet Réglages ---
+// --- Synchro entre appareils par le Mac mini (2026-12-14, Supabase avant), dans l'onglet Réglages ---
 
 function blocSynchro() {
   if (!synchro.configuree()) return [];
-  const s = synchro.session();
-  if (!s) {
-    const email = el('input', { class: 'champ', type: 'email', autocomplete: 'username', placeholder: 'E-mail', 'aria-label': 'E-mail' });
-    const motDePasse = el('input', { class: 'champ', type: 'password', autocomplete: 'current-password', placeholder: 'Mot de passe', 'aria-label': 'Mot de passe' });
-    const agir = (creer) => async () => {
-      if (!email.value.trim() || motDePasse.value.length < 6) return message('Indique ton e-mail et un mot de passe d’au moins 6 caractères.');
-      try {
-        if (creer && !(await synchro.creerCompte(email.value.trim(), motDePasse.value))) {
-          return message('Compte créé : confirme ton e-mail avec le lien reçu, puis connecte-toi ici.');
-        }
-        if (!creer) await synchro.connecter(email.value.trim(), motDePasse.value);
-        message(synchro.etat.erreur ?? 'Connecté : tes données sont synchronisées.');
-        rafraichir();
-      } catch (erreur) {
-        message(navigator.onLine ? erreur.message : 'Pas de réseau pour se connecter.');
-      }
-    };
-    return [
-      el('div', { class: 'entete-groupe' }, 'Synchronisation'),
-      groupe(
-        el('div', { class: 'ligne' }, email),
-        el('div', { class: 'ligne' }, motDePasse),
-        el('div', { class: 'ligne' }, el('button', { class: 'action', type: 'button', onclick: agir(false) }, 'Se connecter')),
-      ),
-      el('p', { class: 'pied-groupe' }, 'Connecte-toi avec ton compte sur chaque appareil pour retrouver partout les mêmes données.'),
-    ];
-  }
   const { derniere, erreur } = synchro.etat;
   return [
     el('div', { class: 'entete-groupe' }, 'Synchronisation'),
     groupe(
-      el('div', { class: 'ligne' }, 'Compte', el('span', { class: 'secondaire' }, s.utilisateur.email)),
       el('div', { class: 'ligne' }, 'Dernière synchro', el('span', { class: 'secondaire etat-synchro' },
         erreur ?? (derniere ? derniere.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : 'en cours…'))),
       el('div', { class: 'ligne' }, el('button', {
         class: 'action', type: 'button',
         onclick: async () => { await synchro.synchroniser(); message(synchro.etat.erreur ?? 'Synchronisé.'); rafraichir(); },
       }, 'Synchroniser maintenant')),
-      el('div', { class: 'ligne' }, el('button', {
-        class: 'action danger', type: 'button',
-        onclick: () => {
-          if (!confirm('Se déconnecter ? Les données restent sur cet appareil, mais ne sont plus synchronisées.')) return;
-          synchro.deconnecter();
-          rafraichir();
-        },
-      }, 'Se déconnecter')),
     ),
+    el('p', { class: 'pied-groupe' }, 'Tes données passent par le Mac mini : garde Tailscale activé sur cet appareil.'),
   ];
 }
 
@@ -122,8 +87,8 @@ function blocSauvegarde() {
       el('div', { class: 'ligne' }, el('button', { class: 'action', type: 'button', onclick: () => champFichier.click() }, 'Restaurer depuis un fichier')),
     ),
     el('p', { class: 'pied-groupe' },
-      synchro.session()
-        ? 'Une copie dans un fichier reste utile en cas de souci, par exemple dans iCloud Drive.'
+      synchro.configuree()
+        ?'Une copie dans un fichier reste utile en cas de souci, par exemple dans iCloud Drive.'
         : 'Toutes tes données restent sur cet appareil. Sauvegarde-les régulièrement, par exemple dans iCloud Drive.'),
   ];
 }
