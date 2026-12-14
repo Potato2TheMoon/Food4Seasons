@@ -5,7 +5,9 @@
 set -euo pipefail
 LABEL=fr.potato.food4seasons
 DEPOT="$(cd "$(dirname "$0")/.." && pwd)"
-NODE="$(command -v node || echo /opt/homebrew/bin/node)"
+# Lien stable de Homebrew, pas le chemin de la version (Cellar/node/X.Y.Z), qui disparaît à chaque mise à jour
+NODE=/opt/homebrew/bin/node
+[ -x "$NODE" ] || NODE="$(command -v node)"
 DONNEES="$HOME/Library/Application Support/Food4Seasons"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 TAILSCALE=/Applications/Tailscale.app/Contents/MacOS/Tailscale
