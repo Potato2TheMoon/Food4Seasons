@@ -148,7 +148,7 @@ export async function appliquerDistant(lignes) {
   return changes;
 }
 
-// À la première connexion d'un appareil, tout ce qu'il contient part vers la base partagée.
+// Quand un appareil trouve le serveur de synchro encore vide, tout ce qu'il contient part vers lui.
 export async function toutMettreEnAttente() {
   const base = await ouvrir();
   const tables = Object.keys(TABLES);

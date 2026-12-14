@@ -1,5 +1,4 @@
-// Base partagée Supabase (06, décision du 2026-10-11). Ces deux valeurs sont publiques par conception :
-// les données sont protégées par la connexion et par les règles de la base (supabase/schema.sql).
-// Vides : le site fonctionne seul sur l'appareil, sans synchro.
-export const SUPABASE_URL = 'https://tdnybtfidqzkfhrbprac.supabase.co';
-export const SUPABASE_CLE = 'sb_publishable_qZkPUunFvEV7CpowcGYk9g_bEzQFrXi';
+// Serveur de synchro sur le Mac mini (décision du 2026-12-14, remplace Supabase) : serveur/serveur.mjs,
+// publié par « tailscale serve » et joignable seulement depuis les appareils du tailnet (Tailscale activé).
+// Vide : le site fonctionne seul sur l'appareil, sans synchro.
+export const SYNCHRO_URL = 'https://armands-mac-mini.tailcdab44.ts.net:10000';
